@@ -73,8 +73,7 @@ def ct_picture_new_svg(cls: BaseOxmlElement,
         pic.spPr.cx = cx
         pic.spPr.cy = cy
         return pic
-    return docx.oxml.shape.CT_Picture.new_orig(
-        cls, pic_id, filename, rId, cx, cy)
+    return docx.oxml.shape.CT_Picture.new_orig(pic_id, filename, rId, cx, cy)
 
 
 def patch() -> None:
