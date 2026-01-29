@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from copy import deepcopy
+from typing import TYPE_CHECKING
 
 import docx
 from docx.oxml import parse_xml
@@ -57,27 +59,15 @@ def _pic_xml_svg(cls: BaseOxmlElement) -> str:  # noqa: ARG001
         "</pic:pic>"
     )
 
-
-def ct_picture_new_svg(cls: BaseOxmlElement,
-                       pic_id: int,
-                       filename: str,
-                       rId: str,
-                       cx: Length,
-                       cy: Length) -> CT_Inline:
-    """A new minimum viable `<pic:pic>` (picture) element with SVG support."""
-    if filename.endswith(".svg"):
-        pic = parse_xml(cls._pic_xml_svg())
-        pic.blipFill.blip.extLst.ext.svgBlip.embed = rId
-        pic.nvPicPr.cNvPr.id = pic_id
-        pic.nvPicPr.cNvPr.name = filename
-        pic.spPr.cx = cx
-        pic.spPr.cy = cy
-        return pic
-    return docx.oxml.shape.CT_Picture.new_orig(pic_id, filename, rId, cx, cy)
-
+_PATCHED: bool = False
 
 def patch() -> None:
     """Patch python-docx to support SVGs."""
+    global _PATCHED
+
+    if  _PATCHED:
+        return
+
     docx.image.SIGNATURES = (*docx.image.SIGNATURES,
                              (Svg, 0, b"<svg "),
                              (Svg, 0, b"<?xml version="),
@@ -108,11 +98,24 @@ def patch() -> None:
                 method.__name__,
                 classmethod(_add_new_nsdecls("asvg", fun=old_method)))
 
+    original_new = docx.oxml.shape.CT_Picture.new
 
-    docx.oxml.shape.CT_Picture.new_orig = docx.oxml.shape.CT_Picture.new
-    docx.oxml.shape.CT_Picture.new = classmethod(ct_picture_new_svg)
+    def new_svg(cls, pic_id, filename, rId, cx, cy):
+        """A new minimum viable `<pic:pic>` (picture) element with SVG support."""
+        if filename.endswith(".svg"):
+            pic = parse_xml(cls._pic_xml_svg())
+            pic.blipFill.blip.extLst.ext.svgBlip.embed = rId
+            pic.nvPicPr.cNvPr.id = pic_id
+            pic.nvPicPr.cNvPr.name = filename
+            pic.spPr.cx = cx
+            pic.spPr.cy = cy
+            return pic
+        # Call the captured original method
+        return original_new(pic_id, filename, rId, cx, cy)
 
-    docx.oxml.register_element_cls("a:extLst",
-                                   docx.oxml.shape.CT_Transform2D)
+    docx.oxml.shape.CT_Picture.new = classmethod(new_svg)
+
+    docx.oxml.register_element_cls("a:extLst", docx.oxml.shape.CT_Transform2D)
     docx.oxml.register_element_cls("asvg:svgBlip", docx.oxml.shape.CT_Transform2D)
+    _PATCHED = True
 
