@@ -1,10 +1,7 @@
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
 
 [project]
 name = "python-docx-svg"
-dynamic = ["version"]
+version = "0.1.1"
 description = "Hotpatching svg support to python-docx. See https://github.com/python-openxml/python-docx/pull/1386"
 readme = "README.md"
 requires-python = ">=3.10,<4"
@@ -30,19 +27,27 @@ dependencies = [
   "python-docx"
 ]
 
-[tool.setuptools.dynamic]
-version = {attr = "docx_svg.__version__"}
+[build-system]
+requires = ["uv_build>=0.9.5,<0.10.0"]
+build-backend = "uv_build"
+
+
+[tool.uv.build-backend]
+module-name = "docx_svg"
+source-exclude = [
+  "src/*/.ruff_cache",
+  "src/*/*\\~",
+  "src/*/*.bak",
+]
 
 
 [project.optional-dependencies]
 dev = [
   "jupyter-console",
   "ruff",
-  "python-lsp-server[all]",
+  "ty",
   "pyreadline3",
   "pytest",
-  "ruff",
-  "twine",
 ]
 
 [project.urls]
@@ -88,26 +93,3 @@ ignore = [
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]
 unfixable = []
-
-# Mypy
-# ----
-
-[tool.mypy]
-files = "."
-
-# Use strict defaults
-strict = true
-warn_unreachable = true
-warn_no_return = true
-
-[[tool.mypy.overrides]]
-# Don't require test functions to include types
-module = "tests.*"
-allow_untyped_defs = true
-disable_error_code = "attr-defined"
-
-[[tool.uv.index]]
-name = "gitlab"
-url = "https://gitlab.dn.lan/api/v4/projects/1030/packages/pypi"
-publish-url = "https://forge2@gitlab.dn.lan/api/v4/projects/1030/packages/pypi"
-explicit = true
