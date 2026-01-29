@@ -1,7 +1,7 @@
 
 [project]
 name = "python-docx-svg"
-version = "0.1.1"
+version = "0.1.2"
 description = "Hotpatching svg support to python-docx. See https://github.com/python-openxml/python-docx/pull/1386"
 readme = "README.md"
 requires-python = ">=3.10,<4"
